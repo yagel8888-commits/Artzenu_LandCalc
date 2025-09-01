@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מחשבון הנחות קרקע</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 450px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .flow-arrow {
+            font-size: 2rem;
+            color: #EE9B00;
+            line-height: 1;
+        }
+        .result-card-animation {
+            animation: pulse-once 0.5s ease-out;
+        }
+        @keyframes pulse-once {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-10">
+            <img src="https://i.imgur.com/tE7sVKs.png" alt="לוגו ארצנו" class="mx-auto h-32 md:h-40 mb-4">
+            
+            <h1 class="text-4xl md:text-5xl font-bold text-[#005F73]">מחשבון הנחות ברכישת קרקע</h1>
+            <p class="text-lg text-gray-600 mt-2">הזן את שווי הקרקע וגלה מהי העלות הסופית עבורך במסלולים השונים</p>
+            <p class="text-xs text-gray-500 mt-2">* המחשבון נועד להערכה בלבד ואינו מהווה תחליף לשומה רשמית.</p>
+        </header>
+
+        <main>
+            <section id="calculator" class="mb-12">
+                <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 max-w-4xl mx-auto">
+                    <h2 class="text-2xl font-bold text-[#005F73] mb-4">הזן נתונים</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div class="md:col-span-2">
+                            <label for="fullValue" class="block text-md font-semibold text-gray-700 mb-2">שווי קרקע כולל מע"מ ופיתוח</label>
+                            <input type="number" id="fullValue" placeholder="הזן סכום בשקלים" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-[#EE9B00] focus:border-[#EE9B00]">
+                        </div>
+                        <div>
+                            <label for="landValue" class="block text-md font-semibold text-gray-700 mb-2">שווי קרקע בלי פיתוח ומע"מ</label>
+                            <input type="number" id="landValue" placeholder="הזן סכום בשקלים" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-[#EE9B00] focus:border-[#EE9B00]">
+                        </div>
+                        <div>
+                            <label for="developmentCost" class="block text-md font-semibold text-gray-700 mb-2">עלות פיתוח לקרקע</label>
+                            <input type="number" id="developmentCost" placeholder="הזן סכום בשקלים" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-[#EE9B00] focus:border-[#EE9B00]">
+                        </div>
+                        <div>
+                            <label for="priorityArea" class="block text-md font-semibold text-gray-700 mb-2">אזור עדיפות לאומית</label>
+                            <select id="priorityArea" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-[#EE9B00] focus:border-[#EE9B00]">
+                                <option value="area_a">אזור א'</option>
+                                <option value="area_b">אזור ב'</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center mt-4 mb-6">
+                        <input type="checkbox" id="isFighter" class="h-4 w-4 text-[#EE9B00] border-gray-300 rounded focus:ring-[#EE9B00]">
+                        <label for="isFighter" class="mr-2 block text-md text-gray-700">אני לוחם/ת</label>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-6 text-center">
+                        <div id="resultCard1" class="bg-[#94D2BD] bg-opacity-20 p-4 rounded-lg transition-transform duration-300 flex flex-col justify-center items-center">
+                            <h3 class="text-lg font-semibold text-[#0A9396] mb-2">משפר דיור</h3>
+                            <p id="result1" class="text-2xl font-bold text-[#0A9396] break-words">0 ₪</p>
+                        </div>
+                        <div id="resultCard2" class="bg-[#E9D8A6] bg-opacity-40 p-4 rounded-lg transition-transform duration-300 flex flex-col justify-center items-center">
+                            <h3 class="text-lg font-semibold text-[#CA6702] mb-2">מילואימניק פעיל</h3>
+                            <p id="result2" class="text-2xl font-bold text-[#CA6702] break-words">0 ₪</p>
+                        </div>
+                        <div id="resultCard3" class="bg-[#D8B4FE] bg-opacity-40 p-4 rounded-lg transition-transform duration-300 flex flex-col justify-center items-center">
+                            <h3 class="text-lg font-semibold text-[#9333ea] mb-2">מחוסר דיור</h3>
+                            <p id="result3" class="text-2xl font-bold text-[#9333ea] break-words">0 ₪</p>
+                        </div>
+                        <div id="resultCard4" class="bg-[#FCA5A5] bg-opacity-40 p-4 rounded-lg transition-transform duration-300 flex flex-col justify-center items-center">
+                            <h3 class="text-lg font-semibold text-[#ef4444] mb-2">מחוסר דיור מילואימניק</h3>
+                            <p id="result4" class="text-2xl font-bold text-[#ef4444] break-words">0 ₪</p>
+                        </div>
+                    </div>
+                    <div id="difference" class="text-center mt-4 text-sm font-semibold text-gray-600 space-y-2">
+                        <span id="differenceText1" class="block"></span>
+                        <span id="differenceText2" class="block"></span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="comparison-chart" class="mb-12">
+                <div class="bg-white rounded-xl shadow-lg p-6 md:p-8">
+                    <h2 class="text-2xl font-bold text-[#005F73] mb-2 text-center">השוואת עלויות</h2>
+                    <p class="text-center text-gray-600 mb-6">כך נראית השוואת העלויות הסופיות בין המסלולים השונים ביחס למחיר המקורי.</p>
+                    <div class="chart-container">
+                        <canvas id="comparisonChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section id="process" class="mb-12">
+                <h2 class="text-2xl font-bold text-[#005F73] mb-6 text-center">איך עובד החישוב?</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-[#0A9396] mb-4 text-center">משפר דיור</h3>
+                        <div class="flex flex-col items-center space-y-4">
+                            <div class="text-center p-3 border-2 border-dashed border-gray-300 rounded-lg w-full">
+                                <p class="font-semibold">שווי קרקע בסיסי</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-3 bg-gray-100 rounded-lg w-full">
+                                <!-- תשלום של 31%... באזור א' / 51% באזור ב' -->
+                                <p class="font-semibold">תשלום של 31% עד 500,000 ₪ באזור א' / 51% באזור ב'</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-3 bg-gray-100 rounded-lg w-full">
+                                <p class="font-semibold">תשלום של 91% על היתרה</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-4 bg-[#94D2BD] bg-opacity-30 rounded-lg w-full">
+                                <p class="font-bold text-lg text-[#0A9396]">עלות סופית</p>
+                                <p class="text-sm">(+18% מע"מ, +פיתוח)</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-[#CA6702] mb-4 text-center">מילואימניק פעיל</h3>
+                        <div class="flex flex-col items-center space-y-4">
+                            <div class="text-center p-3 border-2 border-dashed border-gray-300 rounded-lg w-full">
+                                <p class="font-semibold">עלות משפר דיור (לפני מע"מ ופיתוח)</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-3 bg-gray-100 rounded-lg w-full">
+                                <p class="font-semibold">הפחתה של 50,000 ₪</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-3 bg-gray-100 rounded-lg w-full">
+                                <!-- הנחה נוספת: אזור א': 20% או 100/150 א' ₪. אזור ב': 35% או 100/150 א' ₪) -->
+                                <p id="reservistText" class="font-semibold">הנחה נוספת (אזור א': 20% או 100/150 א' ₪. אזור ב': 35% או 100/150 א' ₪)</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-4 bg-[#E9D8A6] bg-opacity-50 rounded-lg w-full">
+                                <p class="font-bold text-lg text-[#CA6702]">עלות סופית</p>
+                                <p class="text-sm">(+18% מע"מ, +פיתוח)</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-[#9333ea] mb-4 text-center">מחוסר דיור</h3>
+                        <div class="flex flex-col items-center space-y-4">
+                            <div class="text-center p-3 border-2 border-dashed border-gray-300 rounded-lg w-full">
+                                <p class="font-semibold">שווי קרקע בסיסי</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-3 bg-gray-100 rounded-lg w-full">
+                                <!-- תשלום של 26%... באזור א' / 46% באזור ב' -->
+                                <p class="font-semibold">תשלום של 26% עד 900,000 ₪ באזור א' / 46% באזור ב'</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-3 bg-gray-100 rounded-lg w-full">
+                                <p class="font-semibold">תשלום של 91% על היתרה</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-4 bg-[#D8B4FE] bg-opacity-50 rounded-lg w-full">
+                                <p class="font-bold text-lg text-[#9333ea]">עלות סופית</p>
+                                <p class="text-sm">(+18% מע"מ, +פיתוח)</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-[#ef4444] mb-4 text-center">מחוסר דיור מילואימניק</h3>
+                        <div class="flex flex-col items-center space-y-4">
+                            <div class="text-center p-3 border-2 border-dashed border-gray-300 rounded-lg w-full">
+                                <p class="font-semibold">עלות מחוסר דיור (לפני מע"מ ופיתוח)</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-3 bg-gray-100 rounded-lg w-full">
+                                <p class="font-semibold">הפחתה של 90,000 ₪</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-3 bg-gray-100 rounded-lg w-full">
+                                <!-- הנחה נוספת: אזור א': 20% או 100/150 א' ₪. אזור ב': 35% או 100/150 א' ₪) -->
+                                <p id="reservistLackingHomeText" class="font-semibold">הנחה נוספת (אזור א': 20% או 100/150 א' ₪. אזור ב': 35% או 100/150 א' ₪)</p>
+                            </div>
+                            <div class="flow-arrow">↓</div>
+                            <div class="text-center p-4 bg-[#FCA5A5] bg-opacity-50 rounded-lg w-full">
+                                <p class="font-bold text-lg text-[#ef4444]">עלות סופית</p>
+                                <p class="text-sm">(+18% מע"מ, +פיתוח)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const fullValueInput = document.getElementById('fullValue');
+        const landValueInput = document.getElementById('landValue');
+        const developmentCostInput = document.getElementById('developmentCost');
+        const isFighterCheckbox = document.getElementById('isFighter');
+        const priorityAreaSelect = document.getElementById('priorityArea');
+
+        const result1Display = document.getElementById('result1');
+        const result2Display = document.getElementById('result2');
+        const result3Display = document.getElementById('result3');
+        const result4Display = document.getElementById('result4');
+
+        const resultCard1 = document.getElementById('resultCard1');
+        const resultCard2 = document.getElementById('resultCard2');
+        const resultCard3 = document.getElementById('resultCard3');
+        const resultCard4 = document.getElementById('resultCard4');
+
+        const differenceText1Display = document.getElementById('differenceText1');
+        const differenceText2Display = document.getElementById('differenceText2');
+        const ctx = document.getElementById('comparisonChart').getContext('2d');
+        let comparisonChart;
+
+        // VAT rate constant - Corrected to 18%
+        const VAT_RATE = 0.18;
+
+        // Helper function to format currency
+        function formatCurrency(value) {
+            if (isNaN(value) || value < 0) {
+                return '0 ₪';
+            }
+            // Use 'en-US' locale for consistent rounding, then replace symbols
+            return new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', minimumFractionDigits: 0 }).format(value);
+        }
+        
+        // Helper function to apply card animation
+        function animateCard(cardElement) {
+            cardElement.classList.add('result-card-animation');
+            setTimeout(() => {
+                cardElement.classList.remove('result-card-animation');
+            }, 500);
+        }
+
+        // --- Calculation Functions with logic for Area A and B swapped ---
+        // עכשיו החישובים מתאימים לבחירה, אבל החלפנו בין אזור א' לאזור ב'
+
+        // Calculate the base cost for Housing Improver (before VAT and development)
+        function calculateHousingImproverBase(landValue, area) {
+            if (isNaN(landValue) || landValue <= 0) return 0;
+            const threshold = 500000;
+            // Swapped rates
+            const rateFirstPart = (area === 'area_a') ? 0.31 : 0.51;
+            const rateRemainder = 0.91;
+            
+            if (landValue <= threshold) {
+                return landValue * rateFirstPart;
+            } else {
+                const firstPart = threshold * rateFirstPart;
+                const remainder = (landValue - threshold) * rateRemainder;
+                return firstPart + remainder;
+            }
+        }
+        
+        // Calculate the base cost for Lacking Home (before VAT and development)
+        function calculateLackingHomeBase(landValue, area) {
+            if (isNaN(landValue) || landValue <= 0) return 0;
+            const threshold = 900000;
+            // Swapped rates
+            const rateFirstPart = (area === 'area_a') ? 0.26 : 0.46; 
+            const rateRemainder = 0.91;
+            
+            if (landValue <= threshold) {
+                return landValue * rateFirstPart;
+            } else {
+                const firstPart = threshold * rateFirstPart;
+                const remainder = (landValue - threshold) * rateRemainder;
+                return firstPart + remainder;
+            }
+        }
+
+        // Calculate the additional discount for reservists
+        function calculateReservistDiscount(baseValue, isFighter, area) {
+            if (isNaN(baseValue) || baseValue <= 0) return 0;
+            let percentageDiscount, fixedDiscount;
+
+            // Swapped logic for A and B
+            if (area === 'area_a') {
+                percentageDiscount = 0.20;
+                fixedDiscount = isFighter ? 150000 : 100000;
+            } else { // area_b
+                percentageDiscount = 0.35;
+                fixedDiscount = isFighter ? 150000 : 100000;
+            }
+
+            const calculatedDiscount = baseValue * percentageDiscount;
+            return Math.min(calculatedDiscount, fixedDiscount);
+        }
+
+        // Calculate the final cost for Housing Improver
+        function calculateHousingImprover(landValue, developmentCost, area) {
+            const discountedBase = calculateHousingImproverBase(landValue, area);
+            const vatAmount = discountedBase * VAT_RATE;
+            return discountedBase + vatAmount + developmentCost;
+        }
+
+        // Calculate the final cost for Reservist Housing Improver
+        function calculateReservistImprover(landValue, developmentCost, isFighter, area) {
+            const baseDiscountedValue = calculateHousingImproverBase(landValue, area);
+            const afterFirstReduction = Math.max(0, baseDiscountedValue - 50000);
+            
+            const additionalDiscount = calculateReservistDiscount(afterFirstReduction, isFighter, area);
+            const finalDiscountedValue = afterFirstReduction - additionalDiscount;
+            
+            const vatAmount = finalDiscountedValue * VAT_RATE;
+            return finalDiscountedValue + vatAmount + developmentCost;
+        }
+
+        // Calculate the final cost for Lacking Home
+        function calculateLackingHome(landValue, developmentCost, area) {
+            const discountedBase = calculateLackingHomeBase(landValue, area);
+            const vatAmount = discountedBase * VAT_RATE;
+            return discountedBase + vatAmount + developmentCost;
+        }
+
+        // Calculate the final cost for Reservist Lacking Home
+        function calculateReservistLackingHome(landValue, developmentCost, isFighter, area) {
+            const baseDiscountedValue = calculateLackingHomeBase(landValue, area);
+            const afterFirstReduction = Math.max(0, baseDiscountedValue - 90000);
+            
+            const additionalDiscount = calculateReservistDiscount(afterFirstReduction, isFighter, area);
+            const finalDiscountedValue = afterFirstReduction - additionalDiscount;
+            
+            const vatAmount = finalDiscountedValue * VAT_RATE;
+            return finalDiscountedValue + vatAmount + developmentCost;
+        }
+        
+        // Main function to update all UI elements
+        function updateAll() {
+            let fullValue = parseFloat(fullValueInput.value) || 0;
+            let landValue = parseFloat(landValueInput.value) || 0;
+            let developmentCost = parseFloat(developmentCostInput.value) || 0;
+            const isFighter = isFighterCheckbox.checked;
+            const priorityArea = priorityAreaSelect.value;
+            
+            let landValueForCalc = 0;
+            let developmentCostForCalc = 0;
+
+            if ((landValue > 0 || developmentCost > 0) && fullValue === 0) {
+                landValueForCalc = landValue;
+                developmentCostForCalc = developmentCost;
+            } else if (fullValue > 0 && landValue === 0 && developmentCost === 0) {
+                const basePrice = fullValue / (1 + VAT_RATE);
+                // Heuristic split for estimation
+                landValueForCalc = basePrice * 0.75;
+                developmentCostForCalc = basePrice * 0.25;
+            } else if (fullValue > 0 && landValue > 0 && developmentCost > 0) {
+                // If all three are provided, prioritize the explicit breakdown
+                landValueForCalc = landValue;
+                developmentCostForCalc = developmentCost;
+            } else {
+                result1Display.textContent = '0 ₪';
+                result2Display.textContent = '0 ₪';
+                result3Display.textContent = '0 ₪';
+                result4Display.textContent = '0 ₪';
+                differenceText1Display.textContent = '';
+                differenceText2Display.textContent = '';
+                if (comparisonChart) {
+                    comparisonChart.data.datasets[0].data = [0, 0, 0, 0, 0];
+                    comparisonChart.update();
+                }
+                return;
+            }
+            
+            // Calculate results for each scenario
+            const result1 = calculateHousingImprover(landValueForCalc, developmentCostForCalc, priorityArea);
+            const result2 = calculateReservistImprover(landValueForCalc, developmentCostForCalc, isFighter, priorityArea);
+            const result3 = calculateLackingHome(landValueForCalc, developmentCostForCalc, priorityArea);
+            const result4 = calculateReservistLackingHome(landValueForCalc, developmentCostForCalc, isFighter, priorityArea);
+        
+            // Update UI with calculated values - fixed mapping
+            result1Display.textContent = formatCurrency(result1);
+            result2Display.textContent = formatCurrency(result2);
+            result3Display.textContent = formatCurrency(result3);
+            result4Display.textContent = formatCurrency(result4);
+
+            animateCard(resultCard1);
+            animateCard(resultCard2);
+            animateCard(resultCard3);
+            animateCard(resultCard4);
+            
+            const percentageDifference1 = result1 > 0 ? ((result1 - result2) / result1) * 100 : 0;
+            const percentageDifference2 = result3 > 0 ? ((result3 - result4) / result3) * 100 : 0;
+            differenceText1Display.textContent = `הנחה אפקטיבית של: ${percentageDifference1.toFixed(2)}% במסלול מילואימניק פעיל לעומת משפר דיור`;
+            differenceText2Display.textContent = `הנחה אפקטיבית של: ${percentageDifference2.toFixed(2)}% במסלול מחוסר דיור מילואימניק לעומת מחוסר דיור`;
+
+            if (comparisonChart) {
+                const initialValueForChart = (fullValue > 0) ? fullValue : (landValueForCalc * (1 + VAT_RATE) + developmentCostForCalc);
+                comparisonChart.data.datasets[0].data = [initialValueForChart, result1, result2, result3, result4];
+                comparisonChart.update();
+            }
+        }
+
+        // Function to initialize the chart
+        function initializeChart() {
+            Chart.register(ChartDataLabels);
+            const chartConfig = {
+                type: 'bar',
+                data: {
+                    labels: ['שווי קרקע מלא', 'משפר דיור', 'מילואימניק פעיל', 'מחוסר דיור', 'מחוסר דיור מילואימניק'],
+                    datasets: [{
+                        label: 'עלות סופית בש"ח',
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            '#005F73',
+                            '#0A9396',
+                            '#EE9B00',
+                            '#9333ea',
+                            '#ef4444'
+                        ],
+                        borderColor: [
+                            '#005F73',
+                            '#0A9396',
+                            '#EE9B00',
+                            '#9333ea',
+                            '#ef4444'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return new Intl.NumberFormat('he-IL', {
+                                        notation: 'compact',
+                                        compactDisplay: 'short'
+                                    }).format(value);
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed.y !== null) { label += formatCurrency(context.parsed.y); }
+                                    return label;
+                                },
+                                title: function(tooltipItems) {
+                                    return tooltipItems[0].label;
+                                }
+                            }
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            color: '#444',
+                            font: {
+                                weight: 'bold',
+                                size: 12
+                            },
+                            formatter: function(value) {
+                                return formatCurrency(value);
+                            }
+                        }
+                    }
+                }
+            };
+            comparisonChart = new Chart(ctx, chartConfig);
+        }
+        
+        const inputs = [fullValueInput, landValueInput, developmentCostInput, isFighterCheckbox, priorityAreaSelect];
+        inputs.forEach(input => {
+            input.addEventListener('input', updateAll);
+        });
+        
+        window.addEventListener('load', () => {
+            initializeChart();
+            updateAll();
+        });
+    </script>
+</body>
+</html>
